@@ -1,0 +1,58 @@
+========================================
+PRACTICA 1: Docker + NGINX
+========================================
+
+sudo apt update
+sudo apt install -y ca-certificates curl gnupg
+sudo install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+sudo chmod a+r /etc/apt/keyrings/docker.gpg
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu jammy stable" | sudo tee /etc/apt/sources.list.d/docker.list
+sudo apt update
+sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo systemctl start docker
+sudo systemctl enable docker
+sudo usermod -aG docker $USER
+sudo docker --version
+sudo docker run hello-world
+sudo docker pull nginx
+sudo mkdir -p /home/website
+echo 'Jeremy Haniel Lopez Gomez - Matricula: 2025-0534 - Practica 1 NGINX Docker' | sudo tee /home/website/index.html
+sudo docker run -d --name nginx-practica1 -p 8888:80 -v /home/website:/usr/share/nginx/html nginx
+sudo docker ps
+
+
+========================================
+PRACTICA 2: Portainer
+========================================
+
+sudo docker pull portainer/portainer-ce:latest
+sudo docker volume create portainer_data
+sudo docker run -d --name portainer -p 8000:8000 -p 9443:9443 --restart=always -v /var/run/docker.sock:/var/run/docker.sock -v portainer_data:/data portainer/portainer-ce:latest
+sudo docker ps
+# Abrir navegador: https://127.0.0.1:9443
+# Si Portainer se bloquea:
+sudo docker restart portainer
+
+
+========================================
+PRACTICA 3: WordPress con Docker Compose
+========================================
+
+docker compose version
+mkdir -p ~/wordpress-docker
+cd ~/wordpress-docker
+printf 'version: "3.8"\n\nservices:\n  db:\n    image: mysql:5.7\n    container_name: wordpress-db\n    restart: always\n    environment:\n      MYSQL_ROOT_PASSWORD: rootpassword123\n      MYSQL_DATABASE: wordpress\n      MYSQL_USER: wpuser\n      MYSQL_PASSWORD: wppassword123\n    volumes:\n      - db_data:/var/lib/mysql\n    networks:\n      - wp-network\n\n  wordpress:\n    image: wordpress:latest\n    container_name: wordpress-app\n    restart: always\n    depends_on:\n      - db\n    ports:\n      - "8080:80"\n    environment:\n      WORDPRESS_DB_HOST: db:3306\n      WORDPRESS_DB_USER: wpuser\n      WORDPRESS_DB_PASSWORD: wppassword123\n      WORDPRESS_DB_NAME: wordpress\n    volumes:\n      - wp_data:/var/www/html\n    networks:\n      - wp-network\n\nvolumes:\n  db_data:\n  wp_data:\n\nnetworks:\n  wp-network:\n    driver: bridge\n' > docker-compose.yml
+cat docker-compose.yml
+sudo docker compose up -d
+sleep 30
+sudo docker compose ps
+# Abrir navegador: http://127.0.0.1:8080
+
+# Comandos utiles Docker Compose:
+sudo docker compose ps
+sudo docker compose logs -f
+sudo docker compose down
+sudo docker compose down -v
+sudo docker compose restart
+sudo docker compose up -d
